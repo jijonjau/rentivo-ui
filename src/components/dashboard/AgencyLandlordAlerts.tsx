@@ -43,13 +43,13 @@ const colorStyles = {
   blue: 'bg-blue-50 text-blue-600',
 };
 
-interface AgencyLandlordAlertsProps {
-  isAgency: boolean;
+export interface AgencyLandlordProps {
+  isLandlord: boolean;
 }
 
 export default function AgencyLandlordAlerts({
-  isAgency,
-}: AgencyLandlordAlertsProps) {
+  isLandlord,
+}: AgencyLandlordProps) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between">

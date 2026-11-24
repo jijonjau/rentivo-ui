@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { LoaderCircle } from 'lucide-react';
 
 type ButtonVariant = 'primary' | 'outline' | 'iconOnly';
 
@@ -7,6 +8,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
   fullWidth?: boolean;
+  loading?: boolean;
 }
 
 export default function Button({
@@ -16,6 +18,8 @@ export default function Button({
   rightIcon,
   className = '',
   fullWidth = false,
+  loading = false,
+  disabled,
   type = 'button',
   ...props
 }: ButtonProps) {
@@ -37,15 +41,25 @@ export default function Button({
   return (
     <button
       type={type}
+      disabled={disabled || loading}
       className={`${baseStyles} ${variants[variant]} ${fullWidth ? 'w-full' : ''} ${className}`}
       aria-label={variant === 'iconOnly' ? props['aria-label'] : undefined}
+      aria-busy={loading}
       {...props}
     >
-      {variant !== 'iconOnly' && leftIcon}
-      {variant !== 'iconOnly' && children}
-      {variant !== 'iconOnly' && rightIcon}
-
-      {variant === 'iconOnly' && (children ?? leftIcon ?? rightIcon)}
+      {loading ? (
+        <>
+          <LoaderCircle size={18} className="animate-spin" />
+          {variant !== 'iconOnly' && children}
+        </>
+      ) : (
+        <>
+          {variant !== 'iconOnly' && leftIcon}
+          {variant !== 'iconOnly' && children}
+          {variant !== 'iconOnly' && rightIcon}
+          {variant === 'iconOnly' && (children ?? leftIcon ?? rightIcon)}
+        </>
+      )}
     </button>
   );
 }

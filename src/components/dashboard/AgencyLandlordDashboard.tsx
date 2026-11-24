@@ -6,21 +6,15 @@ import RentivoAssistant from './RentivoAssistant';
 import DashboardHeader from './ui/DashboardHeader';
 import StatCard from './ui/StatCard';
 import { Users, Building2, CreditCard, House, HousePlus } from 'lucide-react';
+import { DashboardProps } from '@/src/app/(rentivo)/dashboard/page';
 
-interface AgencyLandlordDashboardProps {
-  name: string;
-  role: 'AGENCY' | 'LANDLORD';
-}
-
-export default function AgencyLandlordDashboard({
-  name,
-  role,
-}: AgencyLandlordDashboardProps) {
-  const isAgency = role === 'AGENCY';
+export default function AgencyLandlordDashboard({ user }: DashboardProps) {
+  const name = `${user.firstName} ${user.lastName}`;
+  const isLandlord = user.role === 'LANDLORD';
 
   return (
     <>
-      <DashboardHeader name={name} role={role} />
+      <DashboardHeader name={name} role={user.role} />
 
       <div className="space-y-6 p-8">
         <div>
@@ -29,7 +23,7 @@ export default function AgencyLandlordDashboard({
           </h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            {isAgency
+            {!isLandlord
               ? "Here's an overview of your agency's properties, tenants and rental operations."
               : "Here's an overview of your properties, tenants and rental income."}
           </p>
@@ -99,12 +93,13 @@ export default function AgencyLandlordDashboard({
 
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
           <div className="space-y-5 xl:col-span-2">
-            <AgencyLandlordAlerts isAgency={isAgency} />
+            <AgencyLandlordAlerts isLandlord={isLandlord} />
 
-            <AgencyLandlordRecentActivity isAgency={isAgency} />
+            <AgencyLandlordRecentActivity isLandlord={isLandlord} />
           </div>
 
-          <RentivoAssistant role={role} />
+          {/* <RentivoAssistant role={role} /> */}
+          <RentivoAssistant accountType={user.accountType} />
         </div>
       </div>
     </>

@@ -3,53 +3,33 @@
 import ActionDropdown from '@/src/components/dashboard/ui/ActionDropdown';
 import DashboardHeader from '@/src/components/dashboard/ui/DashboardHeader';
 import DataTable from '@/src/components/shared/DataTable/DataTable';
+import PageError from '@/src/components/shared/PageError';
 import PageHeader from '@/src/components/shared/PageHeader';
+import PageLoader from '@/src/components/shared/PageLoader';
 import StatusBadge from '@/src/components/shared/StatusBadge';
+import { useAuth } from '@/src/context/AuthContext';
+import { PropertyService } from '@/src/services/PropertyService';
 import { TableColumn } from '@/src/types/table';
+import { useQuery } from '@tanstack/react-query';
 import { Eye, Ban } from 'lucide-react';
-
-export interface Property {
-  id: number;
-  name: string;
-  location: string;
-  units: number;
-  occupiedUnits: number;
-  landlord: string;
-  dateAdded: string;
-  status: string;
-}
-
-const properties: Property[] = [
-  {
-    id: 1,
-    name: 'Greenwood Apartments',
-    location: 'Kilimani, Nairobi',
-    units: 24,
-    occupiedUnits: 20,
-    landlord: 'John Kamau',
-    dateAdded: '18 Oct 2026',
-    status: 'Active',
-  },
-  {
-    id: 2,
-    name: 'Sunrise Residency',
-    location: 'Westlands, Nairobi',
-    units: 16,
-    occupiedUnits: 12,
-    landlord: 'Mary Wanjiku',
-    dateAdded: '25 Oct 2026',
-    status: 'Pending',
-  },
-];
+import { useRouter } from 'next/navigation';
 
 export default function PropertiesPage() {
-  const handleView = (property: Property) =>
+  const router = useRouter();
+  const { user } = useAuth();
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['properties'],
+    queryFn: () => PropertyService.FetchAllProperties(),
+    staleTime: 5 * 60 * 1000,
+  });
+  const handleView = (property: propertyResponse) =>
     console.log('View property:', property);
 
-  const handleDisable = (property: Property) =>
+  const handleDisable = (property: propertyResponse) =>
     console.log('Toggle property status:', property);
 
-  const columns: TableColumn<Property>[] = [
+  const columns: TableColumn<propertyResponse>[] = [
     {
       key: 'name',
       header: 'Property',
@@ -67,9 +47,25 @@ export default function PropertiesPage() {
     },
   ];
 
+  if (isLoading) {
+    return <PageLoader message="Fetching properties..." showMessage />;
+  }
+
+  if (isError || !data?.payload) {
+    return (
+      <PageError
+        title="Unable to load properties"
+        message="Something went wrong while retrieving properties. Please try again."
+      />
+    );
+  }
+
   return (
     <>
-      <DashboardHeader name="George Njau" role="Super Admin" />
+      <DashboardHeader
+        name={`${user?.firstName} ${user?.lastName}`}
+        role={user?.role || 'NA'}
+      />
 
       <div className="space-y-6 p-6">
         <PageHeader
@@ -81,7 +77,7 @@ export default function PropertiesPage() {
         <DataTable
           mode="detailed"
           columns={columns}
-          data={properties}
+          data={Array.isArray(data) ? data : []}
           searchPlaceholder="Search properties by name, location..."
           onFilter={() => console.log('Open filters')}
           onExport={() => console.log('Export properties')}

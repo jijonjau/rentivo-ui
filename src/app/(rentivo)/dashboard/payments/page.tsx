@@ -5,6 +5,7 @@ import DashboardHeader from '@/src/components/dashboard/ui/DashboardHeader';
 import DataTable from '@/src/components/shared/DataTable/DataTable';
 import PageHeader from '@/src/components/shared/PageHeader';
 import StatusBadge from '@/src/components/shared/StatusBadge';
+import { useAuth } from '@/src/context/AuthContext';
 import { TableColumn } from '@/src/types/table';
 import { Eye } from 'lucide-react';
 
@@ -43,6 +44,8 @@ export const payments: Payment[] = [
 ];
 
 export default function PaymentsPage() {
+  const { user } = useAuth();
+
   const handleView = (payment: Payment) =>
     console.log('View payment:', payment);
 
@@ -66,7 +69,10 @@ export default function PaymentsPage() {
 
   return (
     <>
-      <DashboardHeader name="George Njau" role="Super Admin" />
+      <DashboardHeader
+        name={`${user?.firstName} ${user?.lastName}`}
+        role={user?.role || 'NA'}
+      />
 
       <div className="space-y-6 p-6">
         <PageHeader

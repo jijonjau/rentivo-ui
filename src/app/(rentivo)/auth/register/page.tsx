@@ -1,18 +1,25 @@
 'use client';
 
-import { useState, ChangeEvent, SubmitEvent } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, User, Mail, Phone, Lock } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  User,
+  Mail,
+  Phone,
+  Lock,
+  Info,
+} from 'lucide-react';
 import FormInput from '@/src/components/shared/FormInput';
 import Button from '@/src/components/shared/Button';
 import Dropdown from '@/src/components/shared/Dropdown';
 import { toast } from 'sonner';
 import { AuthService } from '@/src/services/AuthService';
 import { saveTemporaryAuthTokens } from '@/src/utils/saveAuthTokens';
-
-type AccountType = 'TENANT' | 'LANDLORD' | 'AGENCY';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { RegisterUserFormData } from '@/src/types/auth';
 
 const accountTypes = [
   { label: 'Tenant', value: 'TENANT' },
@@ -23,92 +30,34 @@ const accountTypes = [
 export default function Register() {
   const router = useRouter();
 
-  const [formData, setFormData] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    password: '',
-    confirmPassword: '',
-    accountType: 'TENANT' as AccountType,
+  const {
+    control,
+    register,
+    handleSubmit,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterUserFormData>({
+    defaultValues: {
+      firstName: '',
+      lastName: '',
+      email: '',
+      phone: '',
+      password: '',
+      confirmPassword: '',
+      accountType: 'TENANT',
+      acceptTerms: false,
+    },
   });
 
-  //   const [businessDocument, setBusinessDocument] = useState<File | null>(null);
+  const selectedAccountType = useWatch({
+    control,
+    name: 'accountType',
+  });
 
-  const [errors, setErrors] = useState<Record<string, string>>({});
-
-  const handleChange = (
-    e: ChangeEvent<HTMLInputElement | HTMLSelectElement>
-  ) => {
-    const { name, value } = e.target;
-
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-
-    setErrors((prev) => ({
-      ...prev,
-      [name]: '',
-    }));
-  };
-
-  //   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-  //     setBusinessDocument(e.target.files?.[0] ?? null);
-  //     setErrors((prev) => ({ ...prev, businessDocument: "" }));
-  //   };
-
-  const handleRegister = async (e: SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const newErrors: Record<string, string> = {};
-
-    if (!formData.firstName.trim()) {
-      newErrors.firstName = 'First name is required.';
-    }
-
-    if (!formData.lastName.trim()) {
-      newErrors.lastName = 'Last name is required.';
-    }
-
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email address is required.';
-    }
-
-    if (!formData.phone.trim()) {
-      newErrors.phone = 'Phone number is required.';
-    }
-
-    if (!formData.password) {
-      newErrors.password = 'Password is required.';
-    }
-
-    if (!formData.confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password.';
-    } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match.';
-    }
-
-    // if (formData.accountType === "AGENCY") {
-    //   if (!formData.agencyName.trim()) {
-    //     newErrors.agencyName = "Agency name is required.";
-    //   }
-
-    //   if (!formData.registrationNumber.trim()) {
-    //     newErrors.registrationNumber = "Registration number is required.";
-    //   }
-
-    //   if (!businessDocument) {
-    //     newErrors.businessDocument = "Business registration document is required.";
-    //   }
-    // }
-
-    setErrors(newErrors);
-
-    if (Object.keys(newErrors).length > 0) return;
-
+  const handleRegister = async (formData: RegisterUserFormData) => {
     try {
-      const response = await AuthService.register(formData);
+      const response = await AuthService.Register(formData);
+
       saveTemporaryAuthTokens(response.payload);
       toast.success(response.statusDesc || 'OTP sent successfully');
       router.push('/auth/otp');
@@ -165,107 +114,196 @@ export default function Register() {
           </div>
 
           {/* Registration Form */}
-          <form className="space-y-5" onSubmit={handleRegister}>
-            {/* First and Last Name */}
+          <form className="space-y-5" onSubmit={handleSubmit(handleRegister)}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormInput
-                label="First Name"
-                id="firstName"
+              <Controller
                 name="firstName"
-                value={formData.firstName}
-                onChange={handleChange}
-                placeholder="First name"
-                autoComplete="given-name"
-                error={errors.firstName}
-                leftIcon={<User size={18} />}
+                control={control}
+                rules={{ required: 'First name is required.' }}
+                render={({ field }) => (
+                  <FormInput
+                    label="First Name"
+                    id="firstName"
+                    name={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="First name"
+                    autoComplete="given-name"
+                    error={errors.firstName?.message}
+                    leftIcon={<User size={18} />}
+                  />
+                )}
               />
 
-              <FormInput
-                label="Last Name"
-                id="lastName"
+              <Controller
                 name="lastName"
-                value={formData.lastName}
-                onChange={handleChange}
-                placeholder="Last name"
-                autoComplete="family-name"
-                error={errors.lastName}
-                leftIcon={<User size={18} />}
+                control={control}
+                rules={{ required: 'Last name is required.' }}
+                render={({ field }) => (
+                  <FormInput
+                    label="Last Name"
+                    id="lastName"
+                    name={field.name}
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Last name"
+                    autoComplete="family-name"
+                    error={errors.lastName?.message}
+                    leftIcon={<User size={18} />}
+                  />
+                )}
               />
             </div>
 
-            <FormInput
-              label="Email Address"
-              id="email"
+            <Controller
               name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="Enter your email address"
-              autoComplete="email"
-              error={errors.email}
-              leftIcon={<Mail size={18} />}
+              control={control}
+              rules={{ required: 'Email is required.' }}
+              render={({ field }) => (
+                <FormInput
+                  label="Email"
+                  id="email"
+                  type="email"
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="Email"
+                  autoComplete="email"
+                  error={errors.email?.message}
+                  leftIcon={<Mail size={18} />}
+                />
+              )}
             />
 
-            <FormInput
-              label="Phone Number"
-              id="phone"
+            <Controller
               name="phone"
-              type="tel"
-              value={formData.phone}
-              onChange={handleChange}
-              placeholder="e.g. +254 7XX XXX XXX"
-              autoComplete="tel"
-              error={errors.phone}
-              leftIcon={<Phone size={18} />}
+              control={control}
+              rules={{ required: 'Phone number is required.' }}
+              render={({ field }) => (
+                <FormInput
+                  label="Phone Number"
+                  id="phone"
+                  type="tel"
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="Phone Number"
+                  autoComplete="tel"
+                  error={errors.phone?.message}
+                  leftIcon={<Phone size={18} />}
+                />
+              )}
             />
 
-            {/* Account Type */}
-            <Dropdown
-              label="I want to register as"
-              id="accountType"
-              //   name="accountType"
-              options={accountTypes}
-              value={formData.accountType}
-              onChange={(value) => {
-                setFormData((prev) => ({
-                  ...prev,
-                  accountType: value as AccountType,
-                }));
-                // setBusinessDocument(null);
-              }}
-              placeholder="Select account type"
+            <Controller
+              name="accountType"
+              control={control}
+              render={({ field }) => (
+                <Dropdown
+                  label="I want to register as"
+                  id="accountType"
+                  options={accountTypes}
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="Select account type"
+                />
+              )}
             />
 
-            <FormInput
-              label="Password"
-              id="password"
+            {selectedAccountType !== 'TENANT' && (
+              <div className="flex gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
+                <Info className="h-5 w-5 shrink-0 text-blue-600" />
+                <p className="text-sm text-blue-800">
+                  {selectedAccountType === 'AGENCY'
+                    ? 'You will be registered as the agency owner and are responsible for the accuracy of all agency information, properties and documents submitted.'
+                    : 'You will be registered as the landlord and are responsible for the accuracy of the property and account information submitted.'}
+                </p>
+              </div>
+            )}
+
+            <Controller
               name="password"
-              type="password"
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="Create a password"
-              autoComplete="new-password"
-              error={errors.password}
-              leftIcon={<Lock size={18} />}
+              control={control}
+              rules={{ required: 'Password is required.' }}
+              render={({ field }) => (
+                <FormInput
+                  label="Password"
+                  id="password"
+                  type="password"
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="Create a password"
+                  autoComplete="new-password"
+                  error={errors.password?.message}
+                  leftIcon={<Lock size={18} />}
+                />
+              )}
             />
 
-            <FormInput
-              label="Confirm Password"
-              id="confirmPassword"
+            <Controller
               name="confirmPassword"
-              type="password"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              placeholder="Confirm your password"
-              autoComplete="new-password"
-              error={errors.confirmPassword}
-              leftIcon={<Lock size={18} />}
+              control={control}
+              rules={{
+                required: 'Please confirm your password.',
+                validate: (value) =>
+                  value === getValues('password') || 'Passwords do not match.',
+              }}
+              render={({ field }) => (
+                <FormInput
+                  label="Confirm Password"
+                  id="confirmPassword"
+                  type="password"
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  placeholder="Confirm your password"
+                  autoComplete="new-password"
+                  error={errors.confirmPassword?.message}
+                  leftIcon={<Lock size={18} />}
+                />
+              )}
             />
+
+            <div>
+              <label className="flex items-start gap-2 text-sm text-slate-600">
+                <input
+                  type="checkbox"
+                  {...register('acceptTerms', {
+                    required:
+                      'You must accept the Terms of Use and Privacy Policy.',
+                  })}
+                  className="mt-1"
+                />
+
+                <span>
+                  I agree to the{' '}
+                  <Link href="/terms" className="text-blue-600 hover:underline">
+                    Terms of Use
+                  </Link>{' '}
+                  and{' '}
+                  <Link
+                    href="/privacy-policy"
+                    className="text-blue-600 hover:underline"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+
+              {errors.acceptTerms && (
+                <p className="mt-1 text-xs text-red-500">
+                  {errors.acceptTerms.message}
+                </p>
+              )}
+            </div>
 
             {/* Submit */}
             <Button
               type="submit"
               fullWidth
+              loading={isSubmitting}
               rightIcon={<ArrowRight size={18} />}
             >
               Create Account
@@ -280,6 +318,10 @@ export default function Register() {
           </div>
 
           {/* Google Login */}
+          <p className="mb-3 text-center text-xs text-slate-500">
+            Google registration creates a Tenant account by default. To register
+            as a Landlord or Rental Agency, use the registration form above.
+          </p>
           <Button
             variant="outline"
             fullWidth

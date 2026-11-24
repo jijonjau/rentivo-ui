@@ -4,6 +4,7 @@ import { useState } from 'react';
 import StatusBadge from '../shared/StatusBadge';
 import DataTable from '../shared/DataTable/DataTable';
 import { TableColumn } from '@/src/types/table';
+import { AgencyLandlordProps } from './AgencyLandlordAlerts';
 
 type Tab = 'tenants' | 'properties' | 'payments';
 
@@ -142,13 +143,9 @@ const paymentColumns: TableColumn<(typeof payments)[number]>[] = [
   },
 ];
 
-interface AgencyLandlordAlertsProps {
-  isAgency: boolean;
-}
-
 export default function AgencyLandlordAlerts({
-  isAgency,
-}: AgencyLandlordAlertsProps) {
+  isLandlord,
+}: AgencyLandlordProps) {
   const [activeTab, setActiveTab] = useState<Tab>('tenants');
 
   return (
