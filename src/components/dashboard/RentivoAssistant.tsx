@@ -12,11 +12,10 @@ import {
   User,
   ArrowUpRight,
 } from 'lucide-react';
-
-type UserRole = 'SUPER_ADMIN' | 'AGENCY' | 'LANDLORD' | 'TENANT';
+import { AccountType } from '@/src/types/auth';
 
 interface RentivoAssistantProps {
-  role: UserRole;
+  accountType: AccountType;
   onSend?: (message: string, file?: File) => void;
   onVoiceNote?: () => void;
 }
@@ -27,7 +26,7 @@ interface Message {
   sender: 'user' | 'assistant';
 }
 
-const rolePrompts: Record<UserRole, string[]> = {
+const accountTypePrompts: Record<AccountType, string[]> = {
   SUPER_ADMIN: [
     'Give me a summary of platform performance.',
     'Which properties have the most outstanding rent?',
@@ -50,7 +49,7 @@ const rolePrompts: Record<UserRole, string[]> = {
   ],
 };
 
-const roleDescriptions: Record<UserRole, string> = {
+const accountTypeDescriptions: Record<AccountType, string> = {
   SUPER_ADMIN: 'your Rentivo platform',
   AGENCY: 'your agency operations',
   LANDLORD: 'your properties and rental income',
@@ -58,7 +57,7 @@ const roleDescriptions: Record<UserRole, string> = {
 };
 
 export default function RentivoAssistant({
-  role,
+  accountType,
   onSend,
   onVoiceNote,
 }: RentivoAssistantProps) {
@@ -140,8 +139,8 @@ export default function RentivoAssistant({
             </h4>
 
             <p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">
-              I can help you understand {roleDescriptions[role]}, track
-              important activities and get things done.
+              I can help you understand {accountTypeDescriptions[accountType]},
+              track important activities and get things done.
             </p>
 
             <div className="mt-6 w-full text-left">
@@ -150,7 +149,7 @@ export default function RentivoAssistant({
               </p>
 
               <div className="space-y-2">
-                {rolePrompts[role].map((prompt) => (
+                {accountTypePrompts[accountType].map((prompt) => (
                   <button
                     key={prompt}
                     onClick={() => handleSuggestion(prompt)}

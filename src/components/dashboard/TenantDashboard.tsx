@@ -9,10 +9,11 @@ import {
   Wrench,
 } from 'lucide-react';
 
-export default function TenantDashboard({ name, role }: DashboardProps) {
+export default function TenantDashboard({ user }: DashboardProps) {
+  const name = `${user.firstName} ${user.lastName}`;
   return (
     <>
-      <DashboardHeader name={name} role={role} />
+      <DashboardHeader name={name} role={user.role} />
 
       {/* Dashboard Content */}
       <div className="space-y-6 p-8">

@@ -4,8 +4,9 @@ import type {
   AuthResponse,
   ChangePasswordRequest,
   LoginRequest,
-  RegisterRequest,
+  RegisterUserFormData,
   ResetPasswordRequest,
+  UserProfile,
   VerifyOtpRequest,
 } from '../types/auth';
 import { RoleRequest, RoleResponse } from '../types/roles';
@@ -22,11 +23,12 @@ const Login = async (
 };
 
 const Register = async (
-  data: RegisterRequest
+  data: RegisterUserFormData
 ): Promise<ApiResponse<AuthResponse>> => {
+  const { confirmPassword, ...payload } = data;
   const response = await axiosInstance.post<ApiResponse<AuthResponse>>(
     '/auth/register',
-    data
+    payload
   );
   return response.data;
 };
@@ -146,6 +148,13 @@ const UpdateRoleStatus = async (
   return response.data;
 };
 
+const FetchMyProfile = async (): Promise<ApiResponse<UserProfile>> => {
+  const response =
+    await axiosInstance.get<ApiResponse<UserProfile>>(`/auth/users/me`);
+
+  return response.data;
+};
+
 export const AuthService = {
   Login,
   Register,
@@ -161,4 +170,5 @@ export const AuthService = {
   FetchRoleById,
   UpdateRole,
   UpdateRoleStatus,
+  FetchMyProfile,
 };

@@ -1,6 +1,23 @@
 import axios, { AxiosError } from 'axios';
 import { toast } from 'sonner';
 
+declare module 'axios' {
+  interface InternalAxiosRequestConfig {
+    _retry?: boolean;
+  }
+}
+
+let refreshPromise: Promise<void> | null = null;
+
+const isAuthEndpoint = (url?: string) =>
+  [
+    '/auth/login',
+    '/auth/register',
+    '/auth/verify-otp',
+    '/auth/refresh',
+    '/auth/reset-password',
+  ].some((endpoint) => url?.includes(endpoint));
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -43,14 +60,57 @@ axiosInstance.interceptors.request.use((config) => {
 // Response interceptor
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<{ statusDesc?: string; message?: string }>) => {
+
+  async (error: AxiosError<{ statusDesc?: string; message?: string }>) => {
+    const originalRequest = error.config;
+    const status = error.response?.status;
+
+    // Avoid handling refresh endpoint errors recursively.
+    if (originalRequest?.url?.includes('/auth/refresh')) {
+      return Promise.reject(error);
+    }
+
     if (!error.response) {
       const message = 'Unable to connect to the server. Please try again.';
       toast.error(message);
       return Promise.reject(new ApiError(0, message));
     }
 
-    const status = error.response.status;
+    // Attempt token refresh for expired sessions.
+    if (
+      status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthEndpoint(originalRequest.url)
+    ) {
+      originalRequest._retry = true;
+
+      try {
+        if (!refreshPromise) {
+          refreshPromise = axiosInstance
+            .post('/auth/refresh', {})
+            .then(() => undefined)
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
+
+        await refreshPromise;
+
+        // Retry original request using the refreshed cookie.
+        return axiosInstance(originalRequest);
+      } catch {
+        const message = 'Your session has expired. Please log in again.';
+
+        toast.error(message);
+
+        if (typeof window !== 'undefined') {
+          window.location.assign('/auth/login');
+        }
+
+        return Promise.reject(new ApiError(401, message));
+      }
+    }
 
     const serverMessage =
       error.response.data?.statusDesc || error.response.data?.message;
@@ -64,15 +124,11 @@ axiosInstance.interceptors.response.use(
     };
 
     const message =
-      serverMessage || messages[status] || 'An unexpected error occurred.';
+      serverMessage || messages[status!] || 'An unexpected error occurred.';
 
     toast.error(message);
 
-    if (status === 401 && typeof window !== 'undefined') {
-      // Handle session cleanup/refresh later.
-    }
-
-    return Promise.reject(new ApiError(status, message));
+    return Promise.reject(new ApiError(status!, message));
   }
 );
 

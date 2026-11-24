@@ -4,16 +4,20 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogOut } from 'lucide-react';
-import { sidebarMenu, UserRole } from '@/src/config/SidebarMenu';
+import { sidebarMenu } from '@/src/config/SidebarMenu';
+import { hasPermission } from '@/src/utils/permissions';
 
 interface SidebarProps {
-  role: UserRole;
+  permissions: string[];
   onLogout: () => void;
 }
 
-export default function Sidebar({ role, onLogout }: SidebarProps) {
+export default function Sidebar({ permissions, onLogout }: SidebarProps) {
   const pathname = usePathname();
-  const menuItems = sidebarMenu[role];
+
+  const menuItems = sidebarMenu.filter(
+    (item) => !item.permission || hasPermission(permissions, item.permission)
+  );
 
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col border-r border-slate-200 bg-white">

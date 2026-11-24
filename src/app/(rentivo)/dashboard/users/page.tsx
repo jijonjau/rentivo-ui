@@ -5,6 +5,7 @@ import DashboardHeader from '@/src/components/dashboard/ui/DashboardHeader';
 import DataTable from '@/src/components/shared/DataTable/DataTable';
 import PageHeader from '@/src/components/shared/PageHeader';
 import StatusBadge from '@/src/components/shared/StatusBadge';
+import { useAuth } from '@/src/context/AuthContext';
 import { TableColumn } from '@/src/types/table';
 import { Eye, Ban } from 'lucide-react';
 
@@ -49,6 +50,7 @@ export const users: User[] = [
 ];
 
 export default function UsersPage() {
+  const { user } = useAuth();
   const handleView = (user: User) => {
     console.log('View user:', user);
   };
@@ -88,7 +90,10 @@ export default function UsersPage() {
 
   return (
     <>
-      <DashboardHeader name="George Njau" role="Super Admin" />
+      <DashboardHeader
+        name={`${user?.firstName} ${user?.lastName}`}
+        role={user?.role || 'NA'}
+      />
 
       <div className="space-y-6 p-6">
         <PageHeader

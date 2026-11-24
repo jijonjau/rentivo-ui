@@ -14,6 +14,7 @@ import Button from '@/src/components/shared/Button';
 import PermissionModal from '@/src/components/shared/PermissionModal';
 import PageLoader from '@/src/components/shared/PageLoader';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/src/context/AuthContext';
 
 interface AddEditRoleProps {
   roleId?: number;
@@ -23,6 +24,7 @@ export default function AddEditRole({ roleId }: AddEditRoleProps) {
   const isEditMode = Boolean(roleId);
   const queryClient = useQueryClient();
   const router = useRouter();
+  const { user } = useAuth();
 
   const [isPermissionModal, setIsPermissionModal] = useState(false);
 
@@ -137,7 +139,10 @@ export default function AddEditRole({ roleId }: AddEditRoleProps) {
 
   return (
     <>
-      <DashboardHeader name="George Njau" role="Super Admin" />
+      <DashboardHeader
+        name={`${user?.firstName} ${user?.lastName}`}
+        role={user?.role || 'NA'}
+      />
 
       <div className="space-y-6 p-6">
         <PageHeader

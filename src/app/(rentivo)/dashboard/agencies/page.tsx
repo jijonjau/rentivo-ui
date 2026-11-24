@@ -3,74 +3,42 @@
 import ActionDropdown from '@/src/components/dashboard/ui/ActionDropdown';
 import DashboardHeader from '@/src/components/dashboard/ui/DashboardHeader';
 import DataTable from '@/src/components/shared/DataTable/DataTable';
+import PageError from '@/src/components/shared/PageError';
 import PageHeader from '@/src/components/shared/PageHeader';
+import PageLoader from '@/src/components/shared/PageLoader';
 import StatusBadge from '@/src/components/shared/StatusBadge';
+import { useAuth } from '@/src/context/AuthContext';
+import { AgencyService } from '@/src/services/AgencyService';
 import { TableColumn } from '@/src/types/table';
+import { useQuery } from '@tanstack/react-query';
 import { Eye, CheckCircle, Ban } from 'lucide-react';
-interface Agency {
-  id: number;
-  name: string;
-  registrationNumber: string;
-  admin: string;
-  email: string;
-  phone: string;
-  properties: number;
-  dateJoined: string;
-  status: string;
-}
-
-const agencies: Agency[] = [
-  {
-    id: 1,
-    name: 'Prime Properties',
-    registrationNumber: 'CPR/2024/001',
-    admin: 'John Kamau',
-    email: 'info@primeproperties.co.ke',
-    phone: '+254712345678',
-    properties: 24,
-    dateJoined: '18 Oct 2026',
-    status: 'Active',
-  },
-  {
-    id: 2,
-    name: 'Urban Homes',
-    registrationNumber: 'CPR/2025/014',
-    admin: 'Mary Wanjiku',
-    email: 'info@urbanhomes.co.ke',
-    phone: '+254723456789',
-    properties: 8,
-    dateJoined: '24 Oct 2026',
-    status: 'Pending',
-  },
-  {
-    id: 3,
-    name: 'Elite Property Management',
-    registrationNumber: 'CPR/2023/027',
-    admin: 'Peter Mwangi',
-    email: 'info@eliteproperties.co.ke',
-    phone: '+254734567890',
-    properties: 15,
-    dateJoined: '12 Oct 2026',
-    status: 'Disabled',
-  },
-];
+import { useRouter } from 'next/navigation';
 
 export default function AgenciesPage() {
-  const handleView = (agency: Agency) => {
+  const router = useRouter();
+  const { user } = useAuth();
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['agencies'],
+    queryFn: () => AgencyService.FetchAgencies(),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const handleView = (agency: AgencyResponse) => {
     console.log('View agency:', agency);
   };
 
-  const handleApprove = (agency: Agency) => {
+  const handleApprove = (agency: AgencyResponse) => {
     console.log('Approve agency:', agency);
   };
 
-  const handleDisable = (agency: Agency) => {
+  const handleDisable = (agency: AgencyResponse) => {
     console.log('Disable agency:', agency);
   };
 
-  const columns: TableColumn<Agency>[] = [
+  const columns: TableColumn<AgencyResponse>[] = [
     {
-      key: 'name',
+      key: 'agencyName',
       header: 'Agency',
       className: 'font-medium text-slate-800',
     },
@@ -79,20 +47,20 @@ export default function AgenciesPage() {
       header: 'Registration No',
     },
     {
-      key: 'admin',
-      header: 'Administrator',
-    },
-    {
       key: 'email',
       header: 'Email',
     },
     {
-      key: 'properties',
-      header: 'Properties',
+      key: 'phoneNumber',
+      header: 'Phone Number',
     },
     {
-      key: 'dateJoined',
-      header: 'Date Joined',
+      key: 'physicalAddress',
+      header: 'Physical Address',
+    },
+    {
+      key: 'createdAt',
+      header: 'Created At',
     },
     {
       key: 'status',
@@ -101,9 +69,25 @@ export default function AgenciesPage() {
     },
   ];
 
+  if (isLoading) {
+    return <PageLoader message="Fetching agencies..." showMessage />;
+  }
+
+  if (isError || !data?.payload) {
+    return (
+      <PageError
+        title="Unable to load agencies"
+        message="Something went wrong while retrieving agencies. Please try again."
+      />
+    );
+  }
+
   return (
     <>
-      <DashboardHeader name="George Njau" role="Super Admin" />
+      <DashboardHeader
+        name={`${user?.firstName} ${user?.lastName}`}
+        role={user?.role || 'NA'}
+      />
 
       <div className="space-y-6 p-6">
         <PageHeader
@@ -114,7 +98,7 @@ export default function AgenciesPage() {
         <DataTable
           mode="detailed"
           columns={columns}
-          data={agencies}
+          data={Array.isArray(data) ? data : []}
           searchPlaceholder="Search agencies by name, registration number..."
           onFilter={() => console.log('Open filters')}
           onExport={() => console.log('Export agencies')}

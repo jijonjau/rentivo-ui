@@ -3,8 +3,11 @@
 import ActionDropdown from '@/src/components/dashboard/ui/ActionDropdown';
 import DashboardHeader from '@/src/components/dashboard/ui/DashboardHeader';
 import DataTable from '@/src/components/shared/DataTable/DataTable';
+import PageError from '@/src/components/shared/PageError';
 import PageHeader from '@/src/components/shared/PageHeader';
+import PageLoader from '@/src/components/shared/PageLoader';
 import StatusBadge from '@/src/components/shared/StatusBadge';
+import { useAuth } from '@/src/context/AuthContext';
 import { AuthService } from '@/src/services/AuthService';
 import { RoleResponse } from '@/src/types/roles';
 import { TableColumn } from '@/src/types/table';
@@ -14,6 +17,7 @@ import { useRouter } from 'next/navigation';
 
 export default function RolesPage() {
   const router = useRouter();
+  const { user } = useAuth();
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['roles'],
@@ -46,9 +50,25 @@ export default function RolesPage() {
     },
   ];
 
+  if (isLoading) {
+    return <PageLoader message="Fetching roles..." showMessage />;
+  }
+
+  if (isError || !data?.payload) {
+    return (
+      <PageError
+        title="Unable to load roles"
+        message="Something went wrong while retrieving roles. Please try again."
+      />
+    );
+  }
+
   return (
     <>
-      <DashboardHeader name="George Njau" role="Super Admin" />
+      <DashboardHeader
+        name={`${user?.firstName} ${user?.lastName}`}
+        role={user?.role || 'NA'}
+      />
 
       <div className="space-y-6 p-6">
         <PageHeader
